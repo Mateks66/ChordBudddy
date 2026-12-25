@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chord Progression Finder</title>
+<meta name="claude:search" content="A chord progression reference. Pick a key to see common progressions spelled out as chords, with songs that use each one. Search by song, artist, or progression. Looks like a lead sheet for guitar or piano players.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f4;--ink:#10333b;--soft:#4d6a71;--card:#fff;--mark:#ffc43d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c2127;--ink:#e6f1f2;--soft:#9ab7bd;--card:#143039}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c2127;--ink:#e6f1f2;--soft:#9ab7bd;--card:#143039}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:2rem 1rem 4rem}
+h1{font-size:clamp(2rem,8vw,3.5rem);line-height:1;margin:0 0 1.5rem}
+.controls{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:2rem}
+select,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:.5rem .75rem}
+input{flex:1;min-width:12rem}
+section{border-top:3px solid var(--ink);padding:1.25rem 0 2rem}
+h2{margin:0;font-size:1.3rem}
+p{margin:.25rem 0 1rem;color:var(--soft)}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-left:2px solid var(--ink);row-gap:4px}
+.bar{border-right:2px solid var(--ink);text-align:center;padding:.75rem 0}
+.bar b{display:block;font-size:clamp(1.4rem,6vw,2.2rem)}
+.bar span{background:var(--mark);color:#10333b;padding:0 .4rem;border-radius:3px;font-size:.85rem}
+ul{padding:0;margin:1rem 0 0;list-style:none}
+li{padding:.35rem 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+li small{color:var(--soft);font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Chord progression finder</h1>
+<div class="controls">
+<label>Key <select id="key"></select></label>
+<input id="q" type="search" placeholder="Search songs, artists, or moods" aria-label="Search">
+</div>
+<div id="list"></div>
+<p>Songs are shown by the progression used in at least one section. The original recording may be in a different key, and some versions vary the chords slightly.</p>
+</main>
+<script>
+const P=[
+["The pop progression","Uplifting and familiar","I V vi IV","Let It Be|The Beatles;Don’t Stop Believin’|Journey;With or Without You|U2;No Woman, No Cry|Bob Marley & The Wailers;Someone Like You (chorus)|Adele"],
+["The minor-start pop loop","Moody but driving","vi IV I V","Zombie|The Cranberries;Otherside|Red Hot Chili Peppers;Apologize|OneRepublic"],
+["The ’50s progression","Sweet and nostalgic","I vi IV V","Stand by Me|Ben E. King;Earth Angel|The Penguins;Every Breath You Take (verse)|The Police;Unchained Melody|The Righteous Brothers"],
+["Three-chord rock","Bright and simple","I IV V IV","Twist and Shout|The Beatles;La Bamba|Ritchie Valens;Wild Thing|The Troggs"],
+["12-bar blues","The backbone of blues and early rock","I I I I IV IV I I V IV I I","Johnny B. Goode|Chuck Berry;Hound Dog|Elvis Presley;Rock Around the Clock|Bill Haley & His Comets"],
+["Jazz two-five-one","Smooth resolution","ii7 V7 Imaj7","Autumn Leaves|jazz standard;Tune Up|Miles Davis;Satin Doll|Duke Ellington"],
+["Mixolydian rock","Loose and anthemic","I bVII IV I","Sweet Child o’ Mine (verse)|Guns N’ Roses;Royals (chorus)|Lorde;Sympathy for the Devil|The Rolling Stones;Hey Jude (outro)|The Beatles"],
+["Pachelbel’s Canon","Stately and sentimental","I V vi iii IV I IV V","Canon in D|Johann Pachelbel;Memories|Maroon 5;Basket Case (variation)|Green Day;Go West|Pet Shop Boys"],
+["Andalusian cadence","Dramatic, Spanish-tinged minor","i bVII bVI V","Hit the Road Jack|Ray Charles;Sultans of Swing (verse)|Dire Straits;Stray Cat Strut|Stray Cats"]];
+const KEYS="C Db D Eb E F F# G Ab A Bb B".split(" "),L="CDEFGAB",N=[0,2,4,5,7,9,11];
+const R={I:[0,0],II:[1,2],III:[2,4],IV:[3,5],V:[4,7],VI:[5,9],VII:[6,11]};
+function chord(key,r){
+ const [,flat,num,suf]=r.match(/^(b?)([ivIV]+)(.*)$/);
+ let [d,s]=R[num.toUpperCase()];if(flat)s--;
+ const k=L.indexOf(key[0]),root=N[k]+(key[1]==="#"?1:key[1]==="b"?-1:0);
+ const i=(k+d)%7,pc=(root+s+12)%12;
+ let a=(pc-N[i]+18)%12-6;
+ let name=Math.abs(a)>1?"C C# D Eb E F F# G Ab A Bb B".split(" ")[pc]:L[i]+(a===1?"♯":a===-1?"♭":"");
+ return name.replace("#","♯").replace(/b$/,"♭")+(num===num.toLowerCase()?"m":"")+suf;
+}
+const sel=document.getElementById("key"),q=document.getElementById("q"),list=document.getElementById("list");
+KEYS.forEach(k=>sel.add(new Option(k.replace("#","♯").replace("b","♭"),k)));
+function draw(){
+ const t=q.value.trim().toLowerCase().replace(/'/g,"’");
+ list.innerHTML=P.map(([name,mood,prog,songs])=>{
+  let s=songs.split(";").map(x=>x.split("|"));
+  if(t&&!(name+" "+mood+" "+prog).toLowerCase().includes(t))s=s.filter(x=>x.join(" ").toLowerCase().includes(t));
+  if(!s.length)return"";
+  return `<section><h2>${name}</h2><p>${mood}</p><div class="bars">${prog.split(" ").map(r=>`<div class="bar"><b>${chord(sel.value,r)}</b><span>${r.replace("b","♭")}</span></div>`).join("")}</div><ul>${s.map(([a,b])=>`<li>${a} <small>by ${b}</small></li>`).join("")}</ul></section>`;
+ }).join("")||"<p>No matches. Try another song or artist, or clear the search.</p>";
+}
+sel.onchange=q.oninput=draw;draw();
+</script>
+</body>
+</html>
